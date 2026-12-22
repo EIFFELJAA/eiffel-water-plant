@@ -79,7 +79,7 @@ input[type=range] { width:100%; padding:0; min-height:22px; accent-color:var(--d
 input[type=checkbox] { min-height:0; width:13px; height:13px; margin:0; accent-color:var(--dark); }
 .seg { flex:none; display:inline-flex; max-width:100%; } .seg button + button { margin-left:-1px; }
 .seg button.sel { background:var(--dark); color:#fff; box-shadow:none; }
-.field { display:block; } .row.field { display:flex; } .field + .field { margin-top:11px; }
+.field { display:block; } .row.field { display:flex; } .field + .field, .row + .field { margin-top:11px; }
 .field .cap { display:flex; align-items:center; margin-bottom:3px; } .field .cap b { margin-left:auto; }
 /* เส้นประใต้คำ = ชี้เพื่ออ่านคำอธิบาย */
 .q { text-decoration:underline dotted var(--line2) 1px; text-underline-offset:4px; cursor:help; } [data-tip]:hover > .q, .q:hover { text-decoration-color:var(--ink); }
@@ -128,7 +128,7 @@ svg.plant { width:100%; min-width:860px; max-height:calc(100vh - 146px); display
 .plant .sig { fill:none; stroke:#4a5256; stroke-width:1; stroke-dasharray:5 3; } .plant .stem { stroke:#4a5256; stroke-width:1; }
 .plant .bub { fill:#fff; stroke:var(--ink); stroke-width:1; } .plant .bt { font-size:10.500px; } .plant .pmp { fill:#fff; stroke:var(--ink); stroke-width:1.500; }
 .plant .pmp.run { fill:var(--on); } .plant .pmp.bad { fill:var(--bad); }
-.plant [data-tip]:hover .bub, .plant [data-tip]:hover .eq, .plant [data-tip]:hover .pmp { stroke:var(--set); stroke-width:2.500; } .plant a:hover text { text-decoration:underline; }
+.plant [data-tip]:hover .bub, .plant [data-tip]:hover .eq, .plant [data-tip]:hover .pmp { stroke:var(--set); stroke-width:2.500; } .plant [data-face]:hover text { text-decoration:underline; }
 
 /* แถบสีหลังตัวเลขที่ได้รับผลจากการปรับ */
 .plant .fx0 { filter:url(#band0); } .plant .fx1 { filter:url(#band1); fill:#fff; } .plant .fx2 { filter:url(#band2); fill:#fff; }
@@ -144,7 +144,7 @@ td.fx0 { background:#b9d3ea; } td.fx1 { background:#1f5fa8; color:#fff; } td.fx2
 
 /* ---------- Tuning ---------- */
 .gain { display:grid; grid-template-columns:28px 1fr 76px; gap:8px; align-items:center; } .gain .cap { margin:0; }
-.results { display:flex; flex-wrap:wrap; border-bottom:1px solid var(--line); } .results > div { padding:6px 9px; border-right:1px solid var(--line); min-width:150px; } .results > div:last-child { flex:1; border:0; min-width:240px; }
+.results { display:flex; flex-wrap:wrap; border-bottom:1px solid var(--line); } .results > div { padding:6px 9px; border-right:1px solid var(--line); min-width:150px; } .results > div:last-child { flex:1; border:0; min-width:240px; } .results > div:not(.read) { min-width:118px; }
 .big { font-size:19px; line-height:1.3; font-weight:700; }
 .explain td { vertical-align:top; } .explain td:first-child { font-weight:700; }
 
@@ -175,3 +175,20 @@ td.fx0 { background:#b9d3ea; } td.fx1 { background:#1f5fa8; color:#fff; } td.fx2
 .steps > .panel.wait .body { opacity:.5; }
 .eqs { display:grid; grid-template-columns:repeat(auto-fill,minmax(118px,1fr)); gap:5px; }
 .report { font-size:15px; } .finding { padding:6px 0; border-bottom:1px solid var(--line); } .finding:last-child { border:0; }
+
+/* ---------- Faceplate แบบหน้าต่าง ---------- */
+[data-face] { cursor:pointer; } .plant [data-face]:focus-visible { outline:2px solid var(--set); outline-offset:3px; } .plant .pmp.warn { fill:var(--warn); } .plant #bwText { font-weight:700; fill:var(--amber); }
+#face { position:fixed; z-index:12; width:340px; max-width:calc(100vw - 12px); max-height:calc(100vh - 130px); display:flex; flex-direction:column; border:1px solid var(--ink); box-shadow:3px 3px 0 #0004; }
+#face > h2 { cursor:move; background:var(--dark); color:#fff; touch-action:none; } #face > h2 small { color:#d3d8d9; } #faceClose { margin-left:auto; min-height:22px; padding:0 9px; }
+#face h3 { margin:0; padding:5px 9px 1px; font-size:12px; font-weight:400; color:var(--dim); border-top:1px solid var(--line); } #face canvas { height:96px; margin:2px 9px 8px; width:calc(100% - 18px); }
+#face ul { list-style:none; margin:0; padding:2px 9px 7px; } #face li.stop { font-weight:700; } #face td { padding:3px 9px; } .ab td + td { font-weight:700; } .ab { border-bottom:1px solid var(--line2); } #face .body:empty { display:none; }
+
+/* ---------- Sequence / Network / Engineering ---------- */
+.fsm { list-style:none; margin:0; padding:0; } .fsm li { display:grid; grid-template-columns:44px 1fr auto; gap:8px; padding:8px 9px; border-bottom:1px solid var(--line); border-left:5px solid transparent; } .fsm li:last-child { border-bottom:0; }
+.fsm li.on { background:#fff; border-left-color:var(--on); } .fsm .gauge { height:7px; margin:4px 0 2px; } .fsm .gauge .fill { inset:0 auto 0 0; background:var(--on); } .fsm li > span { font-weight:700; white-space:nowrap; }
+.netmap { display:flex; align-items:center; } .netmap > div { padding:9px 14px; background:var(--field); border:1px solid var(--ink); font-weight:700; } .netmap small { display:block; font-weight:400; color:var(--dim); }
+.netmap i { flex:1; min-width:60px; padding-bottom:3px; margin-bottom:18px; text-align:center; font-style:normal; font-size:12px; border-bottom:3px solid var(--on); } .netmap i.warn { border-color:var(--warn); } .netmap i.bad { border-color:var(--bad); border-bottom-style:dashed; color:var(--bad); }
+.sig { display:grid; grid-template-columns:repeat(auto-fill,minmax(100px,1fr)); gap:5px; } .sig label { display:flex; gap:6px; align-items:center; }
+.limit { display:grid; grid-template-columns:1fr 70px 76px; gap:7px; align-items:center; } .limit + .limit { margin-top:6px; } .limit input { width:70px; } input.wrong { border-color:var(--bad); outline:2px solid var(--bad); }
+.issues { margin:8px 0 0; padding-left:18px; } .issues:empty { display:none; } .first { display:inline-block; padding:0 6px; background:var(--dark); color:#fff; font-size:11px; }
+.stale { background:repeating-linear-gradient(135deg,#0000 0 14px,#c2252522 14px 20px); } .stale .plant, .stale td.n { opacity:.55; }
