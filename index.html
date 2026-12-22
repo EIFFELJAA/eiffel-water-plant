@@ -20,6 +20,7 @@
     <a class="stat" href="#alarms" data-tip="warning">Warning<b id="nWarn">0</b></a>
     <span class="stat" data-tip="mode">Mode<b id="mode"></b></span>
     <span class="stat" data-tip="flow">Total flow<b id="total"></b></span>
+    <a class="stat" href="#network" data-tip="link">PLC<b id="link"></b></a>
     <span class="stat">เวลาจำลอง<b id="date"></b></span>
   </div>
 </header>
@@ -42,13 +43,19 @@
   <button id="pinToggle" data-tip="pin"></button>
   <button id="helpToggle" data-tip="helptoggle"></button>
   <button id="estop" data-tip="estop" class="danger push">E-STOP</button>
-</footer><script src="js/config.js"></script>
+</footer>
+<script src="js/config.js"></script>
 <script src="js/core.js"></script>
+<script src="js/pidtest.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/comm.js"></script>
+<script src="js/archive.js"></script>
 <script src="js/help.js"></script>
 <script src="js/effects.js"></script>
+<script src="js/face.js"></script>
 <script src="js/screens/overview.js"></script>
 <script src="js/screens/operate.js"></script>
+<script src="js/screens/sequence.js"></script>
 <script src="js/screens/tuning.js"></script>
 <script src="js/screens/plc.js"></script>
 <script src="js/screens/data.js"></script>
