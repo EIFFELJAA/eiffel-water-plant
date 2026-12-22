@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EIFFEL Water Treatment Plant</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a class="brand" href="#overview">EIFFEL</a>
+    <nav id="nav" aria-label="หน้าจอ"></nav>
+    <span id="clock"></span>
+  </div>
+  <div class="status">
+    <a id="health" href="#alarms" role="status"></a>
+    <a class="stat" href="#alarms" data-tip="alarm">Alarm<b id="nAlarm">0</b></a>
+    <a class="stat" href="#alarms" data-tip="warning">Warning<b id="nWarn">0</b></a>
+    <span class="stat" data-tip="mode">Mode<b id="mode"></b></span>
+    <span class="stat" data-tip="flow">Total flow<b id="total"></b></span>
+    <span class="stat">เวลาจำลอง<b id="date"></b></span>
+  </div>
+</header>
+<h1 id="pageTitle" class="sr"></h1>
+<div id="work">
+  <aside id="dock" aria-label="Overview" hidden></aside>
+  <div id="split" role="separator" tabindex="0" aria-label="ปรับขนาด Overview" data-tip="split" hidden></div>
+  <main id="main"></main>
+</div>
+<footer aria-label="คำสั่งโรงงาน">
+  <button data-pb="START" data-tip="start">START</button>
+  <button data-pb="STOP" data-tip="stop">STOP</button>
+  <button data-pb="RESET" data-tip="reset">RESET</button>
+  <span class="gap"></span>
+  <span class="dim">ความเร็วจำลอง</span>
+  <span class="seg" data-tip="speed" id="speed" role="group" aria-label="ความเร็วเวลาจำลอง">
+    <button data-speed="0">พักเวลา</button><button data-speed="1">1x</button><button data-speed="5">5x</button><button data-speed="20">20x</button>
+  </span>
+  <button id="resetPlant" data-tip="newplant">เริ่มใหม่</button>
+  <button id="pinToggle" data-tip="pin"></button>
+  <button id="helpToggle" data-tip="helptoggle"></button>
+  <button id="estop" data-tip="estop" class="danger push">E-STOP</button>
+</footer><script src="js/config.js"></script>
+<script src="js/core.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/help.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/screens/overview.js"></script>
+<script src="js/screens/operate.js"></script>
+<script src="js/screens/tuning.js"></script>
+<script src="js/screens/plc.js"></script>
+<script src="js/screens/data.js"></script>
+<script src="js/screens/historian.js"></script>
+<script src="js/screens/training.js"></script>
+<script>VP.start();</script>
+</body>
+</html>
