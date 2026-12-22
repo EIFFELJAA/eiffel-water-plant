@@ -4,8 +4,8 @@
 const { $, $$, fmt } = VP;
 let area = 'P-101';
 const addr = (prefix, i) => prefix + Math.floor(i / 8) + '.' + (i % 8);
-const DI = ['START_PB', 'STOP_PB', 'RESET_PB', 'ESTOP_OK', ...VP.MOTORS.map(m => m + '_FB'), ...VP.MOTORS.map(m => m + '_OL')];
-const DO = [...VP.MOTORS, 'HORN'];
+const DI = ['START_PB', 'STOP_PB', 'RESET_PB', 'BW_PB', 'ESTOP_OK', ...VP.MOTORS.map(m => m + '_FB'), ...VP.MOTORS.map(m => m + '_OL')];
+const DO = [...VP.MOTORS, 'HORN', 'XV1001'];
 const lamp = on => `<span class="lamp ${on ? 'on' : ''}"></span>${on ? '1' : '0'}`;
 
 /* วาด rung จาก expression เดียวกับที่ PLC ใช้รัน */
@@ -31,7 +31,7 @@ VP.screens.plc = {
     el.innerHTML = `<div class="stackv"><section class="panel"><h2>Ladder Logic</h2><div class="body"><div class="seg" style="flex-wrap:wrap" role="group" data-tip="area" aria-label="กลุ่ม Ladder">${areas.map(a => `<button data-area="${a}">${a}</button>`).join('')}</div>
       <p class="dim" style="margin-top:10px;max-width:none">เส้นเขียวคือมีไฟผ่าน ชื่อพื้นเหลืองคือจุดที่ไฟหยุด ขีดเฉียงคือหน้าสัมผัสปกติปิด (NC)</p><div class="scroll" id="ladder"></div></div></section>
       <div class="cols" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr))">${io('Digital Input', '', 'di')}${io('Digital Output', '', 'do')}${io('Analog Input', '4–20 mA', 'ai')}${io('Analog Output', '4–20 mA', 'ao')}</div></div>`;
-    $$('[data-area]', el).forEach(b => b.onclick = () => { area = b.dataset.area; this.update(sim); });
+    $$('[data-area]', el).forEach(b => b.onclick = () => { area = b.dataset.area; this.update(); });
   },
   update(sim) {
     const head = '<tr><th>Address</th><th>Tag</th><th>สถานะ</th></tr>';
@@ -44,8 +44,8 @@ VP.screens.plc = {
     $$('[data-area]').forEach(b => b.classList.toggle('sel', b.dataset.area === area));
     VP.html($('#ladder'), VP.RUNGS.map((r, i) => {
       if (r.area !== area) return '';
-      const d = draw(r.expr, sim.bits, true, !VP.evalExpr(r.expr, sim.bits));
-      return `<div>Rung ${i + 1}: ${r.title}</div><div class="rung">${d.html}<div class="coil ${d.out ? 'pi' : ''}"><span>${r.out}</span><i><b></b></i></div></div>`;
+      const d = draw(r.expr, sim.bits, true, !VP.evalExpr(r.expr, sim.bits)), t = r.ton ? `TON ${fmt(sim.acc[r.out] || 0, 1)}/${r.ton} s · ` : '';
+      return `<div>Rung ${i + 1}: ${r.title}</div><div class="rung">${d.html}<div class="coil ${d.out ? 'pi' : ''}"><span>${t}${r.out}</span><i><b></b></i></div></div>`;
     }).join(''));
   }
 };

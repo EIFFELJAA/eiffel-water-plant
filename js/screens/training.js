@@ -24,7 +24,7 @@ VP.screens.training = {
         <div class="row field"><span data-tip="submit"><button id="submit">ยืนยันวินิจฉัย</button></span><span data-tip="reveal"><button id="reveal">ดูเฉลย</button></span></div><p id="feedback" class="field" role="status"></p></div></section>
       <section class="panel" data-step><h2>ซ่อมและเดินเครื่องใหม่</h2><div class="body"><p class="dim">ส่งช่างซ่อมต้นเหตุ แล้วกด RESET เพื่อปลดล็อกปั๊ม จากนั้นดูจนทุกค่ากลับปกติ</p>
         <div class="row"><span data-tip="repair"><button id="repair" class="go">ส่งช่างซ่อม</button></span><button id="reset2" data-tip="reset">RESET</button></div><p id="after" class="field" role="status"></p></div></section></div></div>`;
-    const done = () => this.update(sim);
+    const done = () => this.update();
     $('#rand').onclick = () => { start(sim); $('#dx').value = ''; done(); };
     $$('[data-eq]', el).forEach(b => b.onclick = () => { st.log.unshift([sim.t, b.dataset.eq, sim.fieldCheck(b.dataset.eq)]); st.log.length = Math.min(st.log.length, 12); done(); });
     $('#submit').onclick = () => {
@@ -35,7 +35,7 @@ VP.screens.training = {
       done();
     };
     $('#repair').onclick = () => { sim.repair(); st.repaired = true; done(); };
-    $('#reset2').onclick = () => sim.press('RESET');
+    $('#reset2').onclick = () => VP.send(() => sim.press('RESET'));
     $('#reveal').onclick = () => { st.revealed = true; st.bad = false; st.feedback = 'เฉลย: ' + st.fault.eq + ' ' + st.fault.name; done(); };
   },
   update(sim) {

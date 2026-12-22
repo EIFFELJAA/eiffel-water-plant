@@ -4,7 +4,7 @@
 const { $, $$, text, val, fmt } = VP;
 
 const tip = (key, body) => `<g data-tip="${key}">${body}</g>`;
-const link = (key, body) => `<a href="#control" data-tip="${key}">${body}</a>`;
+const face = (id, key, body) => `<g data-face="${id}" data-tip="${key}" role="button" tabindex="0" aria-label="เปิด Faceplate ${VP.label(id)}">${body}</g>`; /* คลิกเพื่อเปิดหน้าต่างควบคุม */
 const name = (x, y, t) => `<text class="nm" x="${x}" y="${y}">${t}</text>`;
 const line = (cls, d, id, arrow) => `<path class="${cls}" data-flow="${id}" d="${d}"${arrow ? ' marker-end="url(#arr)"' : ''}/><path class="mv" data-flow="${id}" d="${d}"/>`; /* เส้นที่สอง = น้ำที่ไหล */
 const pipe = (d, id, arrow) => line('pipe', d, id, arrow);
@@ -15,7 +15,7 @@ function bubble(x, y, tag, room) {
   return `<circle class="bub" cx="${x}" cy="${y}" r="17"/>${room ? `<path class="stem" d="M${x - 17} ${y}H${x + 17}"/>` : ''}<text class="bt" x="${x}" y="${y - 3}">${a}</text><text class="bt" x="${x}" y="${y + 11}">${b}</text>`;
 }
 /* เครื่องมือวัด: stem = เส้นไปจุดวัด, (vx,vy) = ตำแหน่งตัวเลข */
-const inst = (k, x, y, stem, vx, vy, left) => tip('tag:' + k, `<path class="stem" d="${stem}"/>${bubble(x, y, VP.TAGS[k].name)}<text data-v="${k}" ${left ? 'class="l"' : ''} x="${vx}" y="${vy}"></text>`);
+const inst = (k, x, y, stem, vx, vy, left) => face(k, 'tag:' + k, `<path class="stem" d="${stem}"/>${bubble(x, y, VP.TAGS[k].name)}<text data-v="${k}" ${left ? 'class="l"' : ''} x="${vx}" y="${vy}"></text>`);
 
 const tank = (x, y, w, h, level) => `<rect class="eq" x="${x}" y="${y}" width="${w}" height="${h}" style="stroke:none"/>
   <rect class="wet" ${level ? `data-water="${level}" data-h="${h}" data-bottom="${y + h}"` : ''} x="${x}" y="${y + h * 0.18}" width="${w}" height="${h * 0.82}"/><path class="ink" d="M${x} ${y}V${y + h}H${x + w}V${y}"/>`;
@@ -23,10 +23,10 @@ const mixer = (x, id) => `<path class="ink" d="M${x} 88V192"/><path class="ink s
   <text class="sub l" x="${x + 17}" y="72">${VP.label(id)}</text><text class="sub l" x="${x + 17}" y="86" data-ps="${id}"></text>`;
 const pump = (x, y, p, r = 15) => `<circle class="pmp" data-pump="${p}" cx="${x}" cy="${y}" r="${r}"/><path class="ink" d="M${x - r * .5} ${y - r * .86}L${x + r} ${y}L${x - r * .5} ${y + r * .86}"/>`;
 /* ปั๊มคู่ขนาน A/B พร้อมท่อร่วมดูดและส่ง */
-const pair = (x, y, g) => link('eq_' + g, `${pipe(`M${x - 42} ${y + 70}V${y}H${x - 15}M${x + 15} ${y}H${x + 42}V${y + 35}`, g + 'A')}${pipe(`M${x - 42} ${y + 70}H${x - 15}M${x + 15} ${y + 70}H${x + 42}V${y + 35}`, g + 'B')}
+const pair = (x, y, g) => face(g, 'eq_' + g, `${pipe(`M${x - 42} ${y + 70}V${y}H${x - 15}M${x + 15} ${y}H${x + 42}V${y + 35}`, g + 'A')}${pipe(`M${x - 42} ${y + 70}H${x - 15}M${x + 15} ${y + 70}H${x + 42}V${y + 35}`, g + 'B')}
   ${pump(x, y, g + 'A')}${pump(x, y + 70, g + 'B')}<text x="${x}" y="${y - 24}">${VP.label(g)}</text><text class="sub" x="${x}" y="${y + 30}" data-ps="${g}A"></text><text class="sub" x="${x}" y="${y + 100}" data-ps="${g}B"></text>`);
 const filter = (x, media) => `<path class="eq" d="M${x - 30} 428q30 -32 60 0V524q-30 32 -60 0Z"/><rect x="${x - 29}" y="446" width="58" height="56" fill="url(#${media})" stroke="#1a1e20" stroke-width=".8"/>`;
-const dose = (x, y, g, n) => link('eq_' + g, `${line('thin', `M${x + 46} ${y + 20}H${x + 56}`, g)}${[[6, 'A'], [34, 'B']].map(([o, s]) => line('thin', `M${x + 56} ${y + 20}V${y + o}H${x + 65}M${x + 83} ${y + o}H${x + 94}V${y + 20}`, g + s)).join('')}
+const dose = (x, y, g, n) => face(g, 'eq_' + g, `${line('thin', `M${x + 46} ${y + 20}H${x + 56}`, g)}${[[6, 'A'], [34, 'B']].map(([o, s]) => line('thin', `M${x + 56} ${y + 20}V${y + o}H${x + 65}M${x + 83} ${y + o}H${x + 94}V${y + 20}`, g + s)).join('')}
   <rect class="eq" x="${x}" y="${y}" width="46" height="40"/><text class="bt" x="${x + 23}" y="${y + 24}">${n}</text>${pump(x + 74, y + 6, g + 'A', 9)}${pump(x + 74, y + 34, g + 'B', 9)}
   <text x="${x + 36}" y="${y + 60}">${VP.label(g)}</text><text class="l" x="${x + 64}" y="${y + 60}" data-v="D-${g}"></text>`);
 
@@ -50,9 +50,9 @@ function build() {
   ${tip('eq_intake', tank(24, 90, 84, 120, 'LT001'))}${inst('LT001', 66, 250, 'M66 210V233', 66, 284)}
   ${pair(176, 125, 'P101')}
   ${inst('PIT101', 250, 222, 'M250 205V160', 250, 256)}${inst('FT101', 278, 98, 'M278 115V160', 278, 74)}
-  ${tip('eq_FV101', `<path class="pmp" id="fv" d="M327 150L353 170V150L327 170Z"/><path class="ink" d="M340 160V172"/><path class="eq" d="M330 182a10 10 0 0 1 20 0Z"/><text x="340" y="126">FV-101</text><text x="340" y="142" data-v="fv"></text>`)}
-  ${tip('eq_M201', tank(392, 100, 84, 120) + mixer(434, 'M201'))}${inst('AT201', 498, 262, 'M498 245V160', 498, 296)}
-  ${tip('eq_M301', tank(520, 100, 84, 120) + mixer(562, 'M301'))}
+  ${face('FV101', 'eq_FV101', `<path class="pmp" id="fv" d="M327 150L353 170V150L327 170Z"/><path class="ink" d="M340 160V172"/><path class="eq" d="M330 182a10 10 0 0 1 20 0Z"/><text x="340" y="126">FV-101</text><text x="340" y="142" data-v="fv"></text>`)}
+  ${face('M201', 'eq_M201', tank(392, 100, 84, 120) + mixer(434, 'M201'))}${inst('AT201', 498, 262, 'M498 245V160', 498, 296)}
+  ${face('M301', 'eq_M301', tank(520, 100, 84, 120) + mixer(562, 'M301'))}
   ${tip('eq_clar', `<path class="eq" d="M650 108V175L710 222H740L800 175V108"/><path class="wet" d="M651 124V174.500L710.500 221H739.500L799 174.500V124Z"/><path class="ink" d="M650 108V175L710 222H740L800 175V108M725 92V204M704 92H746"/><path class="ink spin slow" data-spin="rake" d="M668 176L716 212M782 176L734 212"/>`)}
   <path class="thin" d="M725 222V262" marker-end="url(#arr)"/><text class="sub" x="725" y="280">ตะกอนไปบำบัด</text>
   ${inst('AT501', 930, 200, 'M913 200H880', 930, 234)}
@@ -61,18 +61,18 @@ function build() {
   <g transform="translate(0 40)">
   ${name(74, 575, '6 Filter feed')}${name(370, 575, '7 Sand filter')}${name(490, 575, '8 Carbon filter')}${name(671, 575, '9 Clear water')}${name(905, 606, '10 Treated water pumps')}
   ${pipe('M114 515H210', 'filt')}${pipe('M294 480H312V402H370V411', 'filt', 1)}${pipe('M370 540V553H430V402H490V411', 'filt', 1)}${pipe('M490 540V553H550V480H576', 'filt', 1)}
-  ${pipe('M746 515H844', 'out')}${pipe('M928 480H988', 'out', 1)}<text class="sub" x="978" y="500">ชุมชน</text>
+  ${pipe('M746 515H844', 'out')}${pipe('M928 480H988', 'out', 1)}<text class="sub" x="978" y="500">ชุมชน</text>${line('thin', 'M928 515V584H862', 'divert', 1)}${face('XV1001', 'eq_XV1001', '<path class="pmp" id="xv" d="M929 473L945 487V473L929 487Z"/><text class="sub" id="dvText" x="893" y="578"></text>')}<text class="trip" id="bwText" x="430" y="592"></text>
   <path class="sig" d="M146 403V393"/><path class="sig" d="M743 380H767"/><path class="sig" d="M784 397V412H826V625H738" marker-end="url(#sar)"/>
 
   ${tip('tag:LT601', tank(30, 410, 84, 120, 'LT601'))}${inst('LT601', 146, 420, 'M129 420H114', 168, 425, 1)}
-  ${link('sp_LIC601', bubble(146, 376, 'LIC-601', 1) + '<text class="l" x="168" y="381" data-v="spL"></text>')}
+  ${face('LIC601', 'sp_LIC601', bubble(146, 376, 'LIC-601', 1) + '<text class="l" x="168" y="381" data-v="spL"></text>')}
   ${pair(252, 445, 'P601')}
-  ${tip('eq_F701', filter(370, 'sand'))}${tip('eq_F702', filter(490, 'carbon'))}
+  ${face('F701', 'eq_F701', filter(370, 'sand'))}${tip('eq_F702', filter(490, 'carbon'))}
   ${inst('PIT701', 340, 372, 'M340 389V402', 362, 377, 1)}${inst('PIT702', 460, 372, 'M460 389V402', 482, 377, 1)}
   ${tip('tag:LT801', tank(578, 410, 168, 120, 'LT801'))}
   ${inst('AT801', 590, 380, 'M590 397V480', 590, 357)}${inst('AT802', 658, 380, 'M658 397V480', 658, 339)}${inst('AT803', 726, 380, 'M726 397V480', 726, 357)}
   ${inst('LT801', 784, 458, 'M767 458H746', 784, 491)}
-  ${link('sp_AIC803', bubble(784, 380, 'AIC-803', 1) + '<text class="l" x="806" y="385" data-v="spA"></text>')}
+  ${face('AIC803', 'sp_AIC803', bubble(784, 380, 'AIC-803', 1) + '<text class="l" x="806" y="385" data-v="spA"></text>')}
   ${line('thin', 'M594 625H604V532', 'DP203', 1)}${dose(500, 605, 'DP203', 'Lime')}
   ${line('thin', 'M726 625H736V532', 'DP202', 1)}${dose(632, 605, 'DP202', 'Cl₂')}
   ${pair(886, 445, 'P1001')}
@@ -115,12 +115,15 @@ VP.screens.overview = {
       r.setAttribute('height', h); r.setAttribute('y', Number(r.dataset.bottom) - h);
     }
     const raw = !sim.bad.FT101 && sim.pv.FT101 > 5;
-    const flows = { raw, clar: raw, filt: sim.di.P601A_FB || sim.di.P601B_FB, out: !sim.bad.FT1001 && sim.pv.FT1001 > 5 };
+    const flows = { raw, clar: raw, filt: sim.di.P601A_FB || sim.di.P601B_FB, out: sim.run('P1001') && !sim.dout.XV1001, divert: sim.run('P1001') && sim.dout.XV1001 };
     for (const g of VP.GROUPS) for (const x of 'AB') flows[g.id + x] = sim.di[g.id + x + '_FB'];
     for (const s of $$('[data-spin]')) s.classList.toggle('on', s.dataset.spin === 'rake' ? !!sim.bits.SYS_RUN : !!sim.di[s.dataset.spin + '_FB']);
     for (const g of ['DP201', 'DP202', 'DP203']) { flows[g] = sim.ao[g] > 1; set('D-' + g, fmt(sim.ao[g], 0) + ' %'); }
     for (const p of $$('[data-flow]')) p.classList.toggle('off', !flows[p.dataset.flow]);
     $('#fv').setAttribute('class', 'pmp ' + (sim.ao.FV101 > 1 ? 'run' : ''));
+
+    $('#xv').setAttribute('class', 'pmp ' + (sim.dout.XV1001 ? 'warn' : flows.out ? 'run' : ''));
+    text($('#dvText'), sim.dout.XV1001 ? 'เบี่ยงน้ำกลับ' : ''); text($('#bwText'), sim.bwStep() ? 'Backwash: ' + VP.STEPS[sim.bwStep()].name : '');
 
     /* แถบสี: ค่าที่ได้รับผลจากสิ่งที่เพิ่งปรับ */
     const band = (n, id, arrow) => {
