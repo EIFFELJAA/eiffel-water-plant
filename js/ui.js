@@ -3,7 +3,7 @@
 'use strict';
 const KEY = 'vip-config-v2';
 VP.screens = {};
-VP.order = ['overview', 'control', 'tuning', 'plc', 'alarms', 'historian', 'engineering', 'training'];
+VP.order = ['overview', 'control', 'sequence', 'tuning', 'plc', 'alarms', 'historian', 'engineering', 'network', 'training'];
 VP.hooks = []; /* เรียกหลังทุก sim.step */
 VP.resetHooks = [];
 VP.$ = (q, el) => (el || document).querySelector(q);
@@ -13,8 +13,8 @@ VP.fmt = (v, d = 1) => Number.isFinite(v) ? v.toFixed(d).replace(/^-(0\.?0*)$/, 
 VP.val = (sim, k) => sim.bad[k] ? 'BAD' : VP.fmt(sim.pv[k], VP.TAGS[k].dec) + ' ' + VP.TAGS[k].unit;
 VP.clock = t => String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(Math.floor(t % 60)).padStart(2, '0');
 VP.text = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
-/* ช่วงปกติของแต่ละค่า (ตรงกับเงื่อนไข alarm ใน config.js) */
-VP.NORMAL = { LT001: [1.5, 4.5], LT601: [1, 3.3], LT801: [1.8, 4.4], AT501: [0, 7], AT801: [0, 0.5], AT802: [6.8, 8], AT803: [0.5, 1.5], PIT701: [0, 3.2], PIT702: [0, 3.2] };
+/* ช่วงปกติของแต่ละค่า · คุณภาพน้ำตามเกณฑ์ที่ตั้งใน Engineering (ดู syncNormal) */
+VP.NORMAL = { LT001: [1.5, 4.5], LT601: [1, 3.3], LT801: [1.8, 4.4], AT501: [0, 7], AT801: [0, 0.5], AT802: [6.8, 8], AT803: [0.5, 1.5], PIT701: [0, 4.2], PIT702: [0, 3.4] };
 VP.gauge = (k, max) => {
   const [lo, hi] = VP.NORMAL[k], p = v => v / max * 100;
   return `<div class="gauge" data-gauge="${k}" data-max="${max}"><i class="zone" style="left:${p(lo)}%;width:${p(hi - lo)}%"></i><i class="fill"></i><i class="sp"></i><span>0</span><span>${max} ${VP.TAGS[k].unit}</span></div>`;
@@ -40,7 +40,13 @@ VP.confirmClick = (b, fn) => {
 };
 VP.html = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
 
-function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
+const syncNormal = il => { VP.NORMAL.AT801[1] = il.turbMax; VP.NORMAL.AT802 = [il.phMin, il.phMax]; VP.NORMAL.AT803 = [il.clMin, il.clMax]; };
+function load() {
+  let c = null; try { c = JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; }
+  /* ค่าเริ่มต้นเดิมของ LIC-601 จูนไว้กับโมเดลเก่า */
+  const g = c && c.gains && c.gains.LIC601; if (g && g.kp === 3 && g.ki === 0.08 && g.kd === 6) delete c.gains.LIC601;
+  return c;
+}
 VP.save = () => { try { localStorage.setItem(KEY, JSON.stringify(VP.sim.exportConfig())); } catch (e) { /* เบราว์เซอร์ไม่ให้บันทึก */ } };
 VP.clearSaved = () => { try { localStorage.removeItem(KEY); } catch (e) { /* ไม่มีอะไรให้ลบ */ } };
 
@@ -132,7 +138,8 @@ function initDock() {
 
 let current, notice = '', noticeEnd = 0;
 /* กดปุ่มสั่งโรงงานตอนพักเวลา: ให้เวลาเดินต่อ ไม่งั้นคำสั่งจะไม่เกิดผล */
-const wake = () => { if (!VP.speed) VP.setSpeed(1); };
+const wake = VP.wake = () => { if (!VP.speed) VP.setSpeed(1); };
+VP.notify = html => { notice = html; noticeEnd = Date.now() + 3500; };
 function show() {
   const id = VP.order.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
   current = VP.screens[id];
@@ -145,7 +152,8 @@ function show() {
   refresh();
 }
 function refresh() {
-  const sim = VP.sim, active = sim.alarms.filter(a => a.active), high = active.filter(a => a.pri === 'HIGH').length;
+  VP.pollComm(); syncNormal(VP.sim.interlock);
+  const sim = VP.hmi(), link = VP.comm.state, step = sim.stepOf(), active = sim.alarms.filter(a => a.active), high = active.filter(a => a.pri === 'HIGH').length;
   const now = new Date(), running = sim.bits.SYS_RUN;
   VP.text(VP.$('#clock'), now.toLocaleTimeString('en-GB'));
   VP.text(VP.$('#date'), VP.clock(sim.t));
@@ -154,28 +162,34 @@ function refresh() {
   VP.text(VP.$('#nWarn'), String(warn)); VP.$('#nWarn').className = warn ? 'amber' : '';
   /* บรรทัดแจ้งเตือน: เหตุรุนแรงที่สุดที่ยังเกิดอยู่ และเกิดก่อน */
   const top = active.slice().sort((a, b) => (b.pri === 'HIGH') - (a.pri === 'HIGH') || a.t - b.t)[0], line = VP.$('#health');
-  line.className = !VP.speed ? 'warn' : !sim.di.ESTOP_OK || high ? 'bad' : warn || !running ? 'warn' : '';
-  VP.html(line, !VP.speed ? '<b>พักเวลาอยู่</b> ทุกอย่างหยุดนิ่ง เลือก 1x ด้านล่างเพื่อเดินต่อ' : Date.now() < noticeEnd ? notice : !sim.di.ESTOP_OK ? '<b>E-STOP</b> โรงงานหยุดฉุกเฉิน' : !running ? '<b>STOP</b> โรงงานหยุดเดิน กด START เพื่อเริ่ม'
+  line.className = !VP.speed ? 'warn' : !sim.di.ESTOP_OK || high ? 'bad' : warn || !running || step !== 'ST_RUN' || link !== 'OK' ? 'warn' : '';
+  VP.html(line, !VP.speed ? '<b>พักเวลาอยู่</b> ทุกอย่างหยุดนิ่ง เลือก 1x ด้านล่างเพื่อเดินต่อ' : Date.now() < noticeEnd ? notice : link === 'LOST' ? '<b>ขาดการติดต่อ PLC</b> ค่าบนจอเป็นค่าเก่า โรงงานยังเดินเองตาม PLC' : !sim.di.ESTOP_OK ? '<b>E-STOP</b> โรงงานหยุดฉุกเฉิน' : !running ? (step ? '<b>Shutdown</b> ' + VP.STEPS[step].name : '<b>STOP</b> โรงงานหยุดเดิน กด START เพื่อเริ่ม') : step !== 'ST_RUN' && step ? '<b>Startup ' + step + '</b> ' + VP.STEPS[step].name
     : top ? `<b>${VP.clock(top.t)}</b> ${VP.esc(top.msg)}${active.length > 1 ? ` (อีก ${active.length - 1} รายการ)` : ''}` : 'เดินปกติ ไม่มี alarm');  VP.text(VP.$('#mode'), manual ? 'MANUAL ' + manual + '/2' : 'AUTO'); VP.$('#mode').className = manual ? 'amber' : '';
+  VP.text(VP.$('#link'), { OK: 'ปกติ', SLOW: VP.fmt(VP.comm.age, 1) + ' s', WAIT: 'รอข้อมูล', LOST: 'ขาด' }[link]); VP.$('#link').className = link === 'OK' ? '' : link === 'LOST' ? 'err' : 'amber'; VP.$('#work').classList.toggle('stale', link === 'LOST');
   VP.text(VP.$('#total'), VP.fmt(sim.pv.FT1001 * 24 / 1000, 2) + ' MLD');
   VP.html(VP.$('#navBadge'), active.length ? `<span class="badge">${active.length}</span>` : '');
   VP.$('[data-pb=START]').classList.toggle('go', !running); VP.$('[data-pb=START]').classList.toggle('lit', running);
   VP.checkTip();
   VP.$('#estop').classList.toggle('sel', !sim.di.ESTOP_OK);
   VP.trackEffects(sim);
-  current.update(sim);
-  if (VP.$('#dock').firstChild) VP.screens.overview.update(sim);
+  current.update(); VP.updateFace();
+  if (VP.$('#dock').firstChild) VP.screens.overview.update();
 }
 
 VP.newPlant = () => {
+  if (VP.sim) VP.autoSave();
+  VP.newSession();
   VP.sim = VP.createSim(load());
   for (let i = 0; i < 50; i++) VP.sim.step(0.1);
   VP.resetHooks.forEach(f => f());
 };
 VP.start = function () {
+  /* ทุกหน้าจออ่านโรงงานผ่านการสื่อสารเดียวกัน */
+  for (const s of Object.values(VP.screens)) { const u = s.update; s.update = () => u.call(s, VP.hmi()); }
   VP.newPlant();
   VP.$('#nav').innerHTML = VP.order.map(id => `<a href="#${id}">${VP.screens[id].title}${id === 'alarms' ? '<span id="navBadge"></span>' : ''}</a>`).join('');
-  VP.$$('[data-pb]').forEach(b => b.onclick = () => { wake(); VP.sim.press(b.dataset.pb); if (b.dataset.pb === 'START' && VP.sim.bits.SYS_RUN) { notice = 'โรงงานเดินอยู่แล้ว'; noticeEnd = Date.now() + 3000; } refresh(); });
+  VP.$$('[data-pb]').forEach(b => b.onclick = () => { if (!VP.send(() => { wake(); VP.sim.press(b.dataset.pb); })) return refresh(); if (b.dataset.pb === 'START' && VP.sim.bits.SYS_RUN) { notice = 'โรงงานเดินอยู่แล้ว'; noticeEnd = Date.now() + 3000; } refresh(); });
+  /* E-STOP เป็นวงจรเดินสายตรง ไม่ผ่านเครือข่าย */
   VP.$('#estop').onclick = () => { wake(); VP.sim.setEstop(VP.sim.di.ESTOP_OK); };
   VP.confirmClick(VP.$('#resetPlant'), () => { VP.newPlant(); show(); });
   const speedUi = () => VP.$$('[data-speed]').forEach(b => { const on = Number(b.dataset.speed) === VP.speed; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); });
@@ -184,7 +198,7 @@ VP.start = function () {
   VP.setSpeed(1);
   const help = VP.$('#helpToggle'), helpUi = () => { help.textContent = VP.tipsOn() ? 'คำอธิบาย: เปิด' : 'คำอธิบาย: ปิด'; help.setAttribute('aria-pressed', VP.tipsOn()); };
   help.onclick = () => { VP.setTips(!VP.tipsOn()); helpUi(); };
-  helpUi(); VP.initTips(); initDock();
+  helpUi(); VP.initTips(); VP.initFace(); initDock();
   window.addEventListener('hashchange', () => { show(); scrollTo(0, 0); });
   show();
   let tick = 0;

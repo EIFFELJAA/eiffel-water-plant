@@ -26,12 +26,13 @@ function settings(sim) {
     for (const p of pumps(g)) s.push([VP.label(p) + ' ON/OFF', sim.cmd[p], [...pumps(g), ...GROUP[g]]]);
   }
   for (const k in sim.scale) s.push([VP.TAGS[k].name + ' Scaling', sim.scale[k].join(), [k, ...(k === 'LT601' ? LEVEL : k === 'AT803' ? CHLORINE : [])]]);
+  s.push(['ความต้องการใช้น้ำ', sim.env.demand, ['FT1001', 'PIT1001', 'LT801', 'PIT701', 'PIT702', 'LT601', 'fv', 'FT101']], ['ความขุ่นน้ำดิบ', sim.env.turb, ['AT001', 'AT501', 'AT801']]);
   for (const k in INTERLOCK) s.push(['Interlock ' + VP.label(INTERLOCK[k]), sim.interlock[k], [...pumps(INTERLOCK[k]), ...GROUP[INTERLOCK[k]]]]);
   return s;
 }
 const valueOf = (sim, id) => id in VP.TAGS ? sim.pv[id] : id === 'fv' ? sim.ao.FV101 : id.startsWith('D-') ? sim.ao[id.slice(2)] : id === 'spL' ? sim.loops.LIC601.sp : id === 'spA' ? sim.loops.AIC803.sp : sim.di[id + '_FB'] ? 1 : 0;
 const step = id => id in VP.TAGS ? 10 ** -(id === 'AT802' || id === 'AT201' ? 2 : VP.TAGS[id].dec) : id.startsWith('sp') ? 0.01 : 1;
-const IDS = [...new Set([...ALL, 'spL', 'spA'])];
+const IDS = [...new Set([...ALL, 'spL', 'spA', 'AT001'])];
 const snap = sim => Object.fromEntries(IDS.map(id => [id, valueOf(sim, id)]));
 
 let owner = null, before, values, fault, marks = {}, label = '', changedAt = 0, still = {}, quietFrom = 0;
