@@ -63,10 +63,12 @@ VP.screens.control = {
       text($('[data-f=err]', card), sim.bad[l.pv] ? 'BAD' : fmt(l.sp - sim.pv[l.pv], 2) + ' ' + g.unit); text($('[data-f=spv]', card), fmt(l.sp, 2) + ' ' + g.unit);
       text($('[data-f=out]', card), fmt(sim.ao[l.ao], 0) + ' %'); $('[data-f=opbar]', card).style.height = sim.ao[l.ao] + '%';
       $$('[data-mode]', card).forEach(b => b.classList.toggle('sel', b.dataset.mode === l.mode));
+      const spIn = $('[data-f=sp]', card); if (spIn._sp !== l.sp) { if (spIn._sp !== undefined) spIn.value = l.sp; spIn._sp = l.sp; } /* ถูกเปลี่ยนจาก Faceplate หรือการทดสอบ PID */
       const slider = $('[data-f=man]', card); slider.disabled = !man; if (!man) slider.value = l.out;
       text($('[data-f=lock]', card), !sim.loopEnabled(id) ? 'ปั๊มไม่ได้เดิน output จึงเป็น 0' : man ? 'เลื่อนเพื่อสั่ง output เอง' : 'PID สั่งอยู่ เลื่อนเองได้เมื่ออยู่ใน MANUAL');
     }
     VP.setGauges(sim);
+    for (const i of $$('[data-dose],[data-env]')) if (i !== document.activeElement) i.value = i.dataset.dose ? sim.dose[i.dataset.dose] : VP.sim.env[i.dataset.env];
     for (const b of $$('[data-env-v]')) text(b, fmt(VP.sim.env[b.dataset.envV], 0) + ' ' + b.dataset.u);
     text($('[data-x=lt]'), val(sim, 'LT801')); text($('[data-x=sc]'), fmt(sim.ao.SC601, 0) + ' %'); text($('[data-x=ft]'), val(sim, 'FT1001') + (sim.dout.XV1001 ? ' (เบี่ยงน้ำอยู่)' : ''));
     for (const b of $$('[data-dose-v]')) text(b, sim.dose[b.dataset.doseV] + ' %');

@@ -7,6 +7,8 @@ const fresh = () => ({ fault: null, log: [], solved: false, repaired: false, rev
 VP.resetHooks.push(() => { st = fresh(); });
 
 function start(sim) {
+  if (!sim.bits.ST_RUN) { st = fresh(); st.feedback = 'โรงงานยังไม่ได้เดินปกติ อาการเสียจะไม่แสดง กด START แล้วรอจนเดินปกติก่อนสุ่มเหตุการณ์'; st.bad = true; return; }
+  VP.wake();
   const pool = VP.FAULTS.filter(f => f.id !== last), f = pool[Math.floor(Math.random() * pool.length)];
   sim.injectFault(f.id); last = f.id;
   st = fresh(); st.fault = f; st.t = sim.t;
@@ -35,7 +37,7 @@ VP.screens.training = {
       done();
     };
     $('#repair').onclick = () => { sim.repair(); st.repaired = true; done(); };
-    $('#reset2').onclick = () => VP.send(() => sim.press('RESET'));
+    $('#reset2').onclick = () => VP.send(() => { VP.wake(); sim.press('RESET'); });
     $('#reveal').onclick = () => { st.revealed = true; st.bad = false; st.feedback = 'เฉลย: ' + st.fault.eq + ' ' + st.fault.name; done(); };
   },
   update(sim) {

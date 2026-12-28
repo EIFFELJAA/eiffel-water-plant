@@ -29,7 +29,7 @@ function view(sim) {
 }
 
 function csv(sim) {
-  const rows = [['time_s', ...PENS.map(p => p.label)], ...sim.history.map(h => [h.t.toFixed(0), ...PENS.map(p => fmt(h[p.key], p.dec))])];
+  const rows = [['time_s', ...PENS.map(p => p.label + (p.unit && p.unit !== '%' ? ' (' + p.unit + ')' : ''))], ...sim.history.map(h => [h.t.toFixed(0), ...PENS.map(p => fmt(h[p.key], p.dec))])];
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(r => r.join(',')).join('\r\n')], { type: 'text/csv' }));
   a.download = 'plant-history.csv'; a.click();
