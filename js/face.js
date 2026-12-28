@@ -76,6 +76,7 @@ VP.updateFace = () => {
     if (k === 'bw') b.disabled = !s.bits.ST_RUN || !!s.bwStep();
   }
   const out = $('[data-out2]', box); if (out) { const l = s.loops[out.dataset.out2]; out.disabled = l.mode !== 'MAN'; if (out !== document.activeElement || out.disabled) out.value = l.out; }
+  const ds = $('[data-dose2]', box); if (ds && ds !== document.activeElement) ds.value = s.dose[ds.dataset.dose2];
   const cv = $('canvas', box);
   if (cv) { const d = s.history.slice(-300), k = sp.trend, max = k === 'DP701' ? 3 : VP.TAGS[k].range[1], v = d.map(h => h[k]), hi = Math.max(...v), lo = Math.min(...v), pad = Math.max((hi - lo) * 0.2, max * 0.02); VP.chart(cv, [{ color: '#1f5fa8', data: d.map(h => [h.t, h[k]]) }], { noLegend: true, xMin: d.length ? d[0].t : 0, xFmt: VP.clock, yMin: Math.max(0, lo - pad), yMax: hi + pad, yTicks: 2, dec: max > 50 ? 0 : 2 }); }
 };

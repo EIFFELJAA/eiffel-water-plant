@@ -96,7 +96,7 @@ const R = (area, title, out, expr, ton) => ({ area, title, out, expr, ton });
 
 /* FSM: แต่ละ step เป็นบิตเดียว ไปต่อเมื่อ Timer ของ step นั้นครบ (TON เดินเมื่อเงื่อนไขผ่านเท่านั้น) */
 VP.STEPS = {
-  ST1: { name: 'เดินใบกวนและปั๊มน้ำดิบ', wait: 'มีน้ำดิบไหลต่อเนื่อง', sec: 3 },
+  ST1: { name: 'เดินใบกวนและปั๊มน้ำดิบ', wait: 'มีน้ำดิบไหล หรือถังพักสูงกว่า Setpoint แล้ว ต่อเนื่อง', sec: 3 },
   ST2: { name: 'จ่ายสารส้ม', wait: 'ครบเวลา', sec: 4 },
   ST3: { name: 'เดินปั๊มป้อนกรอง ปูนขาว และคลอรีน', wait: 'ถังพักและถังน้ำใสมีน้ำพอ', sec: 4 },
   ST4: { name: 'เดินปั๊มจ่ายแบบเบี่ยงน้ำกลับ เพื่อตรวจคุณภาพ', wait: 'คุณภาพน้ำผ่านต่อเนื่อง', sec: 10 },
@@ -116,7 +116,7 @@ const step = (area, k, prev, next, hold, start) => R(area, k + ' ' + VP.STEPS[k]
 
 const rungs = [R('ระบบ', 'Start / Stop ระบบ (Seal-in)', 'SYS_RUN', and(or(no('START_PB'), no('SYS_RUN')), nc('STOP_PB'), no('ESTOP_OK')))];
 rungs.push(
-  ton(S, 'ST1', or(no('RAW_FLOW_OK'), nc('FFT_NOT_HH'))), ton(S, 'ST2'), ton(S, 'ST3', no('FFT_OK'), no('CWT_OK')), ton(S, 'ST4', no('WQ_OK')), ton(S, 'SD1'), ton(S, 'SD2'), ton(S, 'SD3'),
+  ton(S, 'ST1', or(no('RAW_FLOW_OK'), no('FFT_AT_SP'), nc('FFT_NOT_HH'))), ton(S, 'ST2'), ton(S, 'ST3', no('FFT_OK'), no('CWT_OK')), ton(S, 'ST4', no('WQ_OK')), ton(S, 'SD1'), ton(S, 'SD2'), ton(S, 'SD3'),
   step(S, 'SD1', '', 'SD2', [nc('SYS_RUN'), no('ESTOP_OK')], no('SEQ_ACTIVE')),
   step(S, 'SD2', 'SD1', 'SD3', [nc('SYS_RUN'), no('ESTOP_OK')]),
   step(S, 'SD3', 'SD2', 'SD3_DN', [nc('SYS_RUN'), no('ESTOP_OK')]),

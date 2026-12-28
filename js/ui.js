@@ -162,8 +162,8 @@ function refresh() {
   VP.text(VP.$('#nWarn'), String(warn)); VP.$('#nWarn').className = warn ? 'amber' : '';
   /* บรรทัดแจ้งเตือน: เหตุรุนแรงที่สุดที่ยังเกิดอยู่ และเกิดก่อน */
   const top = active.slice().sort((a, b) => (b.pri === 'HIGH') - (a.pri === 'HIGH') || a.t - b.t)[0], line = VP.$('#health');
-  line.className = !VP.speed ? 'warn' : !sim.di.ESTOP_OK || high ? 'bad' : warn || !running || step !== 'ST_RUN' || link !== 'OK' ? 'warn' : '';
-  VP.html(line, !VP.speed ? '<b>พักเวลาอยู่</b> ทุกอย่างหยุดนิ่ง เลือก 1x ด้านล่างเพื่อเดินต่อ' : Date.now() < noticeEnd ? notice : link === 'LOST' ? '<b>ขาดการติดต่อ PLC</b> ค่าบนจอเป็นค่าเก่า โรงงานยังเดินเองตาม PLC' : !sim.di.ESTOP_OK ? '<b>E-STOP</b> โรงงานหยุดฉุกเฉิน' : !running ? (step ? '<b>Shutdown</b> ' + VP.STEPS[step].name : '<b>STOP</b> โรงงานหยุดเดิน กด START เพื่อเริ่ม') : step !== 'ST_RUN' && step ? '<b>Startup ' + step + '</b> ' + VP.STEPS[step].name
+  line.className = Date.now() < noticeEnd ? 'warn' : !VP.speed ? 'warn' : !sim.di.ESTOP_OK || high ? 'bad' : warn || !running || step !== 'ST_RUN' || link !== 'OK' ? 'warn' : '';
+  VP.html(line, Date.now() < noticeEnd ? notice : !VP.speed ? '<b>พักเวลาอยู่</b> ทุกอย่างหยุดนิ่ง เลือก 1x ด้านล่างเพื่อเดินต่อ' : link === 'LOST' ? '<b>ขาดการติดต่อ PLC</b> ค่าบนจอเป็นค่าเก่า โรงงานยังเดินเองตาม PLC' : !sim.di.ESTOP_OK ? '<b>E-STOP</b> โรงงานหยุดฉุกเฉิน' : !running ? (step ? '<b>Shutdown</b> ' + VP.STEPS[step].name : '<b>STOP</b> โรงงานหยุดเดิน กด START เพื่อเริ่ม') : step !== 'ST_RUN' && step ? '<b>Startup ' + step + '</b> ' + VP.STEPS[step].name
     : top ? `<b>${VP.clock(top.t)}</b> ${VP.esc(top.msg)}${active.length > 1 ? ` (อีก ${active.length - 1} รายการ)` : ''}` : 'เดินปกติ ไม่มี alarm');  VP.text(VP.$('#mode'), manual ? 'MANUAL ' + manual + '/2' : 'AUTO'); VP.$('#mode').className = manual ? 'amber' : '';
   VP.text(VP.$('#link'), { OK: 'ปกติ', SLOW: VP.fmt(VP.comm.age, 1) + ' s', WAIT: 'รอข้อมูล', LOST: 'ขาด' }[link]); VP.$('#link').className = link === 'OK' ? '' : link === 'LOST' ? 'err' : 'amber'; VP.$('#work').classList.toggle('stale', link === 'LOST');
   VP.text(VP.$('#total'), VP.fmt(sim.pv.FT1001 * 24 / 1000, 2) + ' MLD');
@@ -201,9 +201,11 @@ VP.start = function () {
   helpUi(); VP.initTips(); VP.initFace(); initDock();
   window.addEventListener('hashchange', () => { show(); scrollTo(0, 0); });
   show();
-  let tick = 0;
+  /* เดินตามเวลาจริงที่ผ่านไป: เบราว์เซอร์หน่วง timer ของแท็บที่ถูกซ่อน เวลาจำลองจึงต้องไล่ให้ทัน (ไม่เกิน 60 วินาทีจริงต่อครั้ง) */
+  let tick = 0, last = performance.now(), owed = 0;
   setInterval(() => {
-    for (let i = 0; i < VP.speed; i++) { VP.sim.step(0.1); VP.hooks.forEach(f => f(VP.sim, 0.1)); }
+    const now = performance.now(); owed = VP.speed ? owed + Math.min(now - last, 60000) / 100 * VP.speed : 0; last = now;
+    for (; owed >= 1; owed--) { VP.sim.step(0.1); VP.hooks.forEach(f => f(VP.sim, 0.1)); }
     if (++tick % 2 === 0) refresh();
   }, 100);
 };

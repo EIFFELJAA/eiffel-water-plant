@@ -89,13 +89,13 @@ VP.createSim = function (saved) {
     s.repair();
     if (!VP.FAULTS.some(f => f.id === id)) return false;
     s.fault = id;
-    if (id === 'LT601_FROZEN') { s.frozenAt = s.sens.LT601; s.loops.LIC601.sp = 2.8; }
+    if (id === 'LT601_FROZEN') { s.frozenAt = s.sens.LT601; s.spBefore = s.loops.LIC601.sp; s.loops.LIC601.sp = 2.8; }
     if (id === 'SF_CLOG') s.real.load = 10;
     return true;
   };
   s.diagnose = id => !!s.fault && s.fault === id;
   s.repair = () => {
-    if (s.fault === 'LT601_FROZEN') s.loops.LIC601.sp = 2.2;
+    if (s.fault === 'LT601_FROZEN' && s.loops.LIC601.sp === 2.8) s.loops.LIC601.sp = s.spBefore; /* คืน Setpoint เดิม เว้นแต่ผู้ฝึกตั้งใหม่เอง */
     if (s.fault === 'SF_CLOG') s.real.load = 0;
     s.fault = null;
   };
@@ -190,9 +190,9 @@ VP.createSim = function (saved) {
       s.sens[k] = lag(s.sens[k], target, 1, dt);
       if (k === 'LT601' && s.fault === 'LT601_FROZEN') s.sens[k] = s.frozenAt;
       const [lo, hi] = VP.TAGS[k].range;
-      let mA = 4 + 16 * (s.sens[k] - lo) / (hi - lo);
+      let mA = clamp(4 + 16 * (s.sens[k] - lo) / (hi - lo), 3.8, 20.5); /* เกินช่วงวัด = ค่าค้างที่ปลายช่วง ไม่ใช่สัญญาณเสีย */
       if (s.sigLoss[k] || (k === 'LT601' && s.fault === 'LT601_BREAK')) mA = 0;
-      s.ai[k] = mA; s.bad[k] = mA < 3.6 || mA > 20.5;
+      s.ai[k] = mA; s.bad[k] = mA < 3.6;
       const [elo, ehi] = s.scale[k];
       s.pv[k] = elo + (mA - 4) / 16 * (ehi - elo);
     }
@@ -208,6 +208,7 @@ VP.createSim = function (saved) {
       /* สัญญาณเสีย = เงื่อนไขไม่ผ่าน (fail-safe) */
       INTAKE_OK: !bad.LT001 && pv.LT001 > il.intakeMin,
       FFT_NOT_HH: !bad.LT601 && pv.LT601 < il.fftHH,
+      FFT_AT_SP: !bad.LT601 && pv.LT601 > s.loops.LIC601.sp,
       FFT_OK: !bad.LT601 && pv.LT601 > il.fftMin,
       CWT_NOT_HH: !bad.LT801 && pv.LT801 < il.cwtHH,
       CWT_OK: !bad.LT801 && pv.LT801 > il.cwtMin,
@@ -317,7 +318,10 @@ VP.createSim = function (saved) {
       if (typeof d === 'string') s.desc[k] = d;
     }
     for (const k in VP.LIMITS) s.setInterlock(k, get(saved.interlock, k));
-    /* ค่าที่บันทึกไว้ขัดแย้งกันเอง: กลับไปใช้ค่าเริ่มต้นทั้งชุด */
+    /* ค่าที่บันทึกไว้ขัดแย้งกันเอง: คืนค่าเริ่มต้นเฉพาะตัวที่ขัดกัน ยังไม่ผ่านจึงคืนทั้งชุด */
+    const clash = s.limitIssues().filter(x => x.hard).flatMap(x => x.keys);
+    for (const k of clash) s.interlock[k] = VP.DEF_INTERLOCK[k];
+    if (clash.length) s.log('ค่าจำกัดที่บันทึกไว้ขัดแย้งกัน จึงใช้ค่าเริ่มต้นแทน: ' + [...new Set(clash)].map(k => VP.LIMITS[k].label).join(', '));
     if (s.limitIssues().some(x => x.hard)) { s.interlock = Object.assign({}, VP.DEF_INTERLOCK); if (s.limitIssues().some(x => x.hard)) for (const k in VP.TAGS) s.scale[k] = VP.TAGS[k].range.slice(); }
     for (const k in VP.DEF_GAINS) { const g = get(saved.gains, k); if (g) s.setGains(k, g); }
   }

@@ -123,7 +123,7 @@ const T = VP.TIPS = {
 /* บิตใน Ladder */
 const BITS = {
   SYS_RUN: 'ระบบอยู่ในสถานะเดินเครื่อง', START_PB: 'ปุ่ม START ถูกกด', STOP_PB: 'ปุ่ม STOP ถูกกด', RESET_PB: 'ปุ่ม RESET ถูกกด',
-  ESTOP_OK: 'E-STOP ไม่ได้ถูกกด', INTAKE_OK: 'บ่อน้ำดิบมีน้ำพอให้ปั๊มเดิน', FFT_NOT_HH: 'ถังพักยังไม่สูงถึงจุดหยุด', FFT_OK: 'ถังพักมีน้ำพอให้ปั๊มเดิน',
+  ESTOP_OK: 'E-STOP ไม่ได้ถูกกด', INTAKE_OK: 'บ่อน้ำดิบมีน้ำพอให้ปั๊มเดิน', FFT_NOT_HH: 'ถังพักยังไม่สูงถึงจุดหยุด', FFT_AT_SP: 'ถังพักสูงกว่า Setpoint แล้ว จึงไม่ต้องรอน้ำดิบ', FFT_OK: 'ถังพักมีน้ำพอให้ปั๊มเดิน',
   CWT_NOT_HH: 'ถังน้ำใสยังไม่สูงถึงจุดหยุด', CWT_OK: 'ถังน้ำใสมีน้ำพอให้ปั๊มเดิน', RAW_FLOW_OK: 'มีน้ำดิบไหล จึงจ่ายสารเคมีได้', SEQ_ACTIVE: 'โรงงานอยู่ในลำดับเดินเครื่อง', EN_MIX: 'Sequence อนุญาตให้ใบกวนเดิน', BW_PB: 'สั่ง Backwash จากหน้าจอ', BW_AUTO: 'เปิด Auto Backwash ไว้', BW_READY: 'ถังน้ำใสสูงกว่า 2.6 m พอสำหรับล้างย้อน', BW_ACTIVE: 'กำลัง Backwash', DP_HIGH: 'ΔP กรองทรายเกินค่าที่ตั้ง', DP_HIGH_DN: 'ΔP สูงต่อเนื่องครบ 3 วินาที',
   TURB_OK: 'ความขุ่นน้ำใสผ่านเกณฑ์', CL_OK: 'คลอรีนผ่านเกณฑ์', PH_OK: 'pH ผ่านเกณฑ์', WQ_OK: 'คุณภาพน้ำผ่านทุกข้อ', WQ_BAD_DN: 'คุณภาพไม่ผ่านต่อเนื่องครบเวลา', WQ_GOOD_DN: 'คุณภาพผ่านต่อเนื่องครบเวลา', WQ_DIVERT: 'สั่งเบี่ยงน้ำกลับบ่อน้ำดิบ', UNACK_ALARM: 'มี alarm ที่ยังไม่รับทราบ', HORN_DO: 'สั่งแตรเตือนดัง'
 };
@@ -145,7 +145,7 @@ VP.bitText = bitText;
 function resolve(key) {
   if (T[key]) return T[key];
   const [kind, id] = key.split(':');
-  if (kind === 'bit') return { t: id, why: bitText(id) + (VP.sim.bits[id] ? ' ตอนนี้เป็นจริง (1)' : ' ตอนนี้ไม่เป็นจริง (0)') };
+  if (kind === 'bit') return { t: id, why: bitText(id) + (VP.hmi().bits[id] ? ' ตอนนี้เป็นจริง (1)' : ' ตอนนี้ไม่เป็นจริง (0)') };
   if (kind === 'tag') {
     const g = VP.TAGS[id], n = VP.NORMAL[id];
     return { t: g.name, why: VP.sim.desc[id] || g.desc, note: (n ? 'ช่วงปกติ ' + n[0] + '–' + n[1] + ' ' + g.unit + ' · ' : '') + 'ช่วงวัด 0–' + g.range[1] + ' ' + g.unit };
